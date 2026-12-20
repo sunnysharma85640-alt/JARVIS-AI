@@ -1,0 +1,239 @@
+package com.sunny.jarvis
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import androidx.core.app.ActivityCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class MainActivity : Activity(), TextToSpeech.OnInitListener {
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var tts: TextToSpeech? = null
+    private var language = "hi-IN"
+    private lateinit var statusText: TextView
+    private lateinit var heardText: TextView
+    private lateinit var replyText: TextView
+    private lateinit var listenButton: Button
+    private lateinit var hindiButton: Button
+    private lateinit var englishButton: Button
+    private var ttsReady = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(8, 12, 22)
+        window.navigationBarColor = Color.rgb(8, 12, 22)
+
+        tts = TextToSpeech(this, this)
+        buildScreen()
+        requestMicPermission()
+    }
+
+    private fun buildScreen() {
+        val bg = Color.rgb(8, 12, 22)
+        val panel = Color.rgb(18, 27, 43)
+        val cyan = Color.rgb(0, 220, 230)
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(24, 36, 24, 24)
+            setBackgroundColor(bg)
+        }
+
+        val title = TextView(this).apply {
+            text = "J.A.R.V.I.S"
+            textSize = 30f
+            setTextColor(cyan)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        layout.addView(title, matchWrap())
+
+        val subtitle = TextView(this).apply {
+            text = "PERSONAL VOICE ASSISTANT"
+            textSize = 11f
+            letterSpacing = 0.18f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        }
+        layout.addView(subtitle, matchWrap())
+
+        statusText = TextView(this).apply {
+            text = "SYSTEM READY"
+            textSize = 13f
+            setTextColor(cyan)
+            gravity = Gravity.CENTER
+            setPadding(0, 34, 0, 20)
+        }
+        layout.addView(statusText, matchWrap())
+
+        val langRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        hindiButton = Button(this).apply { text = "हिन्दी"; setOnClickListener { setLanguage("hi-IN") } }
+        englishButton = Button(this).apply { text = "English"; setOnClickListener { setLanguage("en-IN") } }
+        langRow.addView(hindiButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8 })
+        langRow.addView(englishButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = 8 })
+        layout.addView(langRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 24 })
+
+        heardText = cardText(panel).apply { text = "You said / आपने कहा:\n—" }
+        layout.addView(heardText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+
+        replyText = cardText(panel).apply { text = "JARVIS:\nनमस्ते! मैं तैयार हूँ। बोलने के लिए नीचे दबाएँ।" }
+        layout.addView(replyText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 28 })
+
+        listenButton = Button(this).apply {
+            text = "🎙  TAP TO TALK"
+            textSize = 16f
+            isAllCaps = false
+            setTextColor(Color.BLACK)
+            background = rounded(cyan, 28f)
+            setOnClickListener { startListening() }
+        }
+        layout.addView(listenButton, LinearLayout.LayoutParams(-1, 60))
+
+        val note = TextView(this).apply {
+            text = "अभी tap-to-talk mode है • Always-listening wake word अगला चरण है"
+            textSize = 11f
+            setTextColor(Color.GRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, 24, 0, 0)
+        }
+        layout.addView(note, matchWrap())
+
+        setContentView(layout)
+        setLanguage("hi-IN")
+    }
+
+    private fun cardText(color: Int) = TextView(this).apply {
+        textSize = 15f
+        setTextColor(Color.WHITE)
+        setPadding(18, 18, 18, 18)
+        background = rounded(color, 16f)
+        minHeight = 90
+    }
+
+    private fun rounded(color: Int, radius: Float) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = radius
+    }
+
+    private fun matchWrap() = LinearLayout.LayoutParams(-1, -2)
+
+    private fun setLanguage(locale: String) {
+        language = locale
+        hindiButton.alpha = if (locale == "hi-IN") 1f else 0.55f
+        englishButton.alpha = if (locale == "en-IN") 1f else 0.55f
+        statusText.text = if (locale == "hi-IN") "SYSTEM READY • HINDI" else "SYSTEM READY • ENGLISH"
+        if (ttsReady) tts?.language = Locale.forLanguageTag(locale)
+    }
+
+    private fun requestMicPermission() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 41)
+        }
+    }
+
+    private fun startListening() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            statusText.text = "Speech recognition unavailable"
+            reply("आपके फोन में speech recognition service उपलब्ध नहीं है।")
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestMicPermission()
+            return
+        }
+
+        speechRecognizer?.destroy()
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also { recognizer ->
+            recognizer.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { statusText.text = "LISTENING..." }
+                override fun onBeginningOfSpeech() { statusText.text = "HEARING YOU..." }
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() { statusText.text = "PROCESSING..." }
+                override fun onError(error: Int) {
+                    statusText.text = "TRY AGAIN"
+                    replyText.text = "JARVIS:\nआवाज़ समझ नहीं आई। कृपया दोबारा कोशिश करें।"
+                }
+                override fun onResults(results: Bundle?) {
+                    val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull().orEmpty()
+                    heardText.text = "You said / आपने कहा:\n$spoken"
+                    handleCommand(spoken)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, if (language == "hi-IN") "JARVIS सुन रहा है..." else "JARVIS is listening...")
+            }
+            recognizer.startListening(intent)
+        }
+    }
+
+    private fun handleCommand(raw: String) {
+        val q = raw.lowercase(Locale.ROOT)
+        val answer = when {
+            q.contains("time") || q.contains("समय") || q.contains("बजे") -> {
+                val time = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
+                if (language == "hi-IN") "अभी समय $time है।" else "The time is $time."
+            }
+            q.contains("hello") || q.contains("hi") || q.contains("नमस्ते") || q.contains("हेलो") ->
+                if (language == "hi-IN") "नमस्ते! बताइए, मैं आपकी क्या मदद करूँ?" else "Hello. How can I help you?"
+            q.contains("your name") || q.contains("तुम्हारा नाम") ->
+                if (language == "hi-IN") "मेरा नाम JARVIS है।" else "My name is JARVIS."
+            q.contains("help") || q.contains("मदद") ->
+                if (language == "hi-IN") "अभी मैं greeting, time और basic commands समझ सकता हूँ।" else "I can currently handle greetings, time, and basic demo commands."
+            else ->
+                if (language == "hi-IN") "मैंने आपकी बात सुनी, लेकिन यह command अभी मेरे demo में उपलब्ध नहीं है।" else "I heard you, but that command is not available in this starter demo yet."
+        }
+        reply(answer)
+    }
+
+    private fun reply(message: String) {
+        replyText.text = "JARVIS:\n$message"
+        statusText.text = "READY"
+        if (ttsReady) {
+            tts?.language = Locale.forLanguageTag(language)
+            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+        }
+    }
+
+    override fun onInit(status: Int) {
+        ttsReady = status == TextToSpeech.SUCCESS
+        if (ttsReady) {
+            tts?.setPitch(0.82f)
+            tts?.setSpeechRate(0.92f)
+            tts?.language = Locale.forLanguageTag(language)
+        }
+    }
+
+    override fun onDestroy() {
+        speechRecognizer?.destroy()
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
+    }
+}
