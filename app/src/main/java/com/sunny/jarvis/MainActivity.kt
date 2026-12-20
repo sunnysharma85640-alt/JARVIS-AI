@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -141,7 +142,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         hindiButton.alpha = if (locale == "hi-IN") 1f else 0.55f
         englishButton.alpha = if (locale == "en-IN") 1f else 0.55f
         statusText.text = if (locale == "hi-IN") "SYSTEM READY • HINDI" else "SYSTEM READY • ENGLISH"
-        if (ttsReady) tts?.language = Locale.forLanguageTag(locale)
+        if (ttsReady) configureVoice(locale)
     }
 
     private fun requestMicPermission() {
@@ -212,22 +213,35 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         reply(answer)
     }
 
+    private fun configureVoice(localeTag: String) {
+        val engine = tts ?: return
+        val target = Locale.forLanguageTag(localeTag)
+        val result = engine.setLanguage(target)
+        val matching = engine.voices.orEmpty()
+            .filter { it.locale.language == target.language && it.quality >= Voice.QUALITY_NORMAL }
+            .maxByOrNull { it.quality }
+        if (matching != null) {
+            engine.voice = matching
+        } else if (result == TextToSpeech.LANG_MISSING_DATA ||
+                   result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            statusText.text = "Install a " + target.displayLanguage + " voice in Android Text-to-speech settings"
+        }
+        engine.setPitch(0.90f)
+        engine.setSpeechRate(0.88f)
+    }
+
     private fun reply(message: String) {
         replyText.text = "JARVIS:\n$message"
         statusText.text = "READY"
         if (ttsReady) {
-            tts?.language = Locale.forLanguageTag(language)
+            configureVoice(language)
             tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
         }
     }
 
     override fun onInit(status: Int) {
         ttsReady = status == TextToSpeech.SUCCESS
-        if (ttsReady) {
-            tts?.setPitch(0.82f)
-            tts?.setSpeechRate(0.92f)
-            tts?.language = Locale.forLanguageTag(language)
-        }
+        if (ttsReady) configureVoice(language)
     }
 
     override fun onDestroy() {
