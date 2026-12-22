@@ -1,4 +1,4 @@
-package com.sunny.jarvis
+package com.sunny.aris
 
 import android.app.*
 import android.content.Intent
@@ -19,19 +19,19 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
     private var running = false
     private var awaitingCommand = false
     private var busy = false
-    private val prefs get() = getSharedPreferences("jarvis", MODE_PRIVATE)
+    private val prefs get() = getSharedPreferences("aris", MODE_PRIVATE)
     private val retry = Runnable { listen() }
 
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("jarvis", "JARVIS listening", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel("aris", "ARIS listening", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop = PendingIntent.getService(this, 1, Intent(this, WakeService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification = Notification.Builder(this, "jarvis")
+        val notification = Notification.Builder(this, "aris")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("JARVIS listening")
+            .setContentTitle("ARIS listening")
             .setContentText("Wake word mode is active. Tap to open.")
             .setContentIntent(open).setOngoing(true)
             .addAction(Notification.Action.Builder(null, "Stop", stop).build()).build()
@@ -77,7 +77,7 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
             override fun onResults(results: Bundle?) {
                 val raw = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 val q = raw.lowercase(Locale.ROOT)
-                val wake = Regex("jarvis|जार्विस|जर्विस", RegexOption.IGNORE_CASE)
+                val wake = Regex("aris|जार्विस|जर्विस", RegexOption.IGNORE_CASE)
                 val match = wake.find(q)
                 if (match != null || awaitingCommand) {
                     val command = if (match != null) q.substring(match.range.last + 1).trim() else q
@@ -87,7 +87,7 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
                         val hi = raw.any { it.code in 0x0900..0x097f }
                         val answer = LearnedReplies.find(this@WakeService, command) ?: when {
                             command.contains("time") || command.contains("समय") || command.contains("बजे") -> SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
-                            command.contains("name") || command.contains("नाम") -> if (hi) "मेरा नाम जार्विस है।" else "My name is JARVIS."
+                            command.contains("name") || command.contains("नाम") -> if (hi) "मेरा नाम जार्विस है।" else "My name is ARIS."
                             command.contains("hello") || command.contains("नमस्ते") -> if (hi) "नमस्ते।" else "Hello."
                             else -> if (hi) "यह कमांड अभी उपलब्ध नहीं है।" else "That command is not available yet."
                         }
