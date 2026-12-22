@@ -112,15 +112,39 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             background = rounded(cyan, 28f)
             setOnClickListener { startListening() }
         }
-        layout.addView(listenButton, LinearLayout.LayoutParams(-1, 60))
+        layout.addView(listenButton, LinearLayout.LayoutParams(-1, -2))
 
         val settings = Button(this).apply {
             text = "VOICE SETTINGS"
             setOnClickListener { showVoiceSettings() }
         }
         layout.addView(settings, matchWrap())
+        val background = Button(this).apply {
+            text = "START BACKGROUND LISTENING"
+            setOnClickListener {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    requestMicPermission()
+                } else {
+                    try {
+                        startForegroundService(Intent(this@MainActivity, WakeService::class.java))
+                        statusText.text = "WAKE MODE STARTED"
+                    } catch (e: Exception) {
+                        statusText.text = "Could not start listening"
+                    }
+                }
+            }
+        }
+        layout.addView(background, matchWrap())
+        val stop = Button(this).apply {
+            text = "STOP BACKGROUND LISTENING"
+            setOnClickListener {
+                stopService(Intent(this@MainActivity, WakeService::class.java))
+                statusText.text = "SYSTEM READY"
+            }
+        }
+        layout.addView(stop, matchWrap())
         val note = TextView(this).apply {
-            text = "अभी tap-to-talk mode है • Always-listening wake word अगला चरण है"
+            text = "Wake mode uses Android speech recognition. Keep the listening notification visible. Voice identity is not verified."
             textSize = 11f
             setTextColor(Color.GRAY)
             gravity = Gravity.CENTER
@@ -213,7 +237,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val time = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
                 if (language == "hi-IN") "अभी समय $time है।" else "The time is $time."
             }
-            q.contains("hello") || q.contains("hi") || q.contains("नमस्ते") || q.contains("हेलो") ->
+            q.contains("hello") || q == "hi" || q.contains("नमस्ते") || q.contains("हेलो") ->
                 if (language == "hi-IN") "नमस्ते! बताइए, मैं आपकी क्या मदद करूँ?" else "Hello. How can I help you?"
             q.contains("your name") || q.contains("तुम्हारा नाम") ->
                 if (language == "hi-IN") "मेरा नाम JARVIS है।" else "My name is JARVIS."
