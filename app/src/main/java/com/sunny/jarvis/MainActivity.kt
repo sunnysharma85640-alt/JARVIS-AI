@@ -26,6 +26,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var speechRecognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var language = "hi-IN"
+    private var pitch = 0.85f
+    private var rate = 0.88f
     private lateinit var statusText: TextView
     private lateinit var heardText: TextView
     private lateinit var replyText: TextView
@@ -39,6 +41,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         window.statusBarColor = Color.rgb(8, 12, 22)
         window.navigationBarColor = Color.rgb(8, 12, 22)
 
+        val prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
+        pitch = prefs.getFloat("pitch", 0.85f)
+        rate = prefs.getFloat("rate", 0.88f)
         tts = TextToSpeech(this, this)
         buildScreen()
         requestMicPermission()
@@ -109,6 +114,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         layout.addView(listenButton, LinearLayout.LayoutParams(-1, 60))
 
+        val settings = Button(this).apply {
+            text = "VOICE SETTINGS"
+            setOnClickListener { showVoiceSettings() }
+        }
+        layout.addView(settings, matchWrap())
         val note = TextView(this).apply {
             text = "अभी tap-to-talk mode है • Always-listening wake word अगला चरण है"
             textSize = 11f
@@ -196,6 +206,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun handleCommand(raw: String) {
         val q = raw.lowercase(Locale.ROOT)
+        if (raw.any { it.code in 0x0900..0x097F }) setLanguage("hi-IN")
+        else if (raw.any { it in 'a'..'z' || it in 'A'..'Z' }) setLanguage("en-IN")
         val answer = when {
             q.contains("time") || q.contains("समय") || q.contains("बजे") -> {
                 val time = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
@@ -226,8 +238,40 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                    result == TextToSpeech.LANG_NOT_SUPPORTED) {
             statusText.text = "Install a " + target.displayLanguage + " voice in Android Text-to-speech settings"
         }
-        engine.setPitch(0.90f)
-        engine.setSpeechRate(0.88f)
+        engine.setPitch(pitch)
+        engine.setSpeechRate(rate)
+    }
+
+    private fun showVoiceSettings() {
+        val engine = tts ?: return
+        if (!ttsReady) return
+        val prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 16, 32, 16)
+        }
+        fun slider(label: String, initial: Float, change: (Float) -> Unit) {
+            content.addView(TextView(this).apply { text = label })
+            val bar = android.widget.SeekBar(this).apply {
+                max = 100
+                progress = ((initial - 0.5f) * 100).toInt().coerceIn(0, 100)
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: android.widget.SeekBar?, value: Int, fromUser: Boolean) {
+                        if (fromUser) change(0.5f + value / 100f)
+                    }
+                    override fun onStartTrackingTouch(bar: android.widget.SeekBar?) {}
+                    override fun onStopTrackingTouch(bar: android.widget.SeekBar?) {}
+                })
+            }
+            content.addView(bar)
+        }
+        slider("Pitch (lower = deeper)", pitch) { pitch = it; prefs.edit().putFloat("pitch", it).apply() }
+        slider("Speed", rate) { rate = it; prefs.edit().putFloat("rate", it).apply() }
+        android.app.AlertDialog.Builder(this).setTitle("Voice settings").setView(content)
+            .setPositiveButton("Preview") { _, _ ->
+                configureVoice(language)
+                engine.speak(if (language == "hi-IN") "नमस्ते, मैं जार्विस हूँ।" else "Hello, I am JARVIS.", TextToSpeech.QUEUE_FLUSH, null, "preview")
+            }.setNegativeButton("Close", null).show()
     }
 
     private fun reply(message: String) {
