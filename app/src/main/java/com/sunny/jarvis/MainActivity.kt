@@ -143,6 +143,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         layout.addView(stop, matchWrap())
+        val teach = Button(this).apply {
+            text = "TEACH A REPLY"
+            setOnClickListener { showTeachDialog() }
+        }
+        layout.addView(teach, matchWrap())
         val note = TextView(this).apply {
             text = "Wake mode uses Android speech recognition. Keep the listening notification visible. Voice identity is not verified."
             textSize = 11f
@@ -228,11 +233,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun showTeachDialog() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 16, 32, 16)
+        }
+        val phrase = android.widget.EditText(this).apply { hint = "Exact command phrase" }
+        val answer = android.widget.EditText(this).apply { hint = "Reply to remember" }
+        content.addView(phrase)
+        content.addView(answer)
+        android.app.AlertDialog.Builder(this).setTitle("Teach a local reply")
+            .setView(content)
+            .setPositiveButton("Save") { _, _ ->
+                if (phrase.text.isNotBlank() && answer.text.isNotBlank()) {
+                    LearnedReplies.save(this, phrase.text.toString(), answer.text.toString())
+                    statusText.text = "REPLY SAVED"
+                }
+            }.setNeutralButton("Forget") { _, _ ->
+                LearnedReplies.remove(this, phrase.text.toString())
+                statusText.text = "REPLY REMOVED"
+            }.setNegativeButton("Cancel", null).show()
+    }
+
     private fun handleCommand(raw: String) {
         val q = raw.lowercase(Locale.ROOT)
         if (raw.any { it.code in 0x0900..0x097F }) setLanguage("hi-IN")
         else if (raw.any { it in 'a'..'z' || it in 'A'..'Z' }) setLanguage("en-IN")
-        val answer = when {
+        val answer = LearnedReplies.find(this, raw) ?: when {
             q.contains("time") || q.contains("समय") || q.contains("बजे") -> {
                 val time = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
                 if (language == "hi-IN") "अभी समय $time है।" else "The time is $time."
