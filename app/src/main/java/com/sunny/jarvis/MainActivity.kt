@@ -1,4 +1,4 @@
-package com.sunny.aris
+package com.sunny.jarvis
 
 import android.Manifest
 import android.app.Activity
@@ -41,7 +41,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         window.statusBarColor = Color.rgb(8, 12, 22)
         window.navigationBarColor = Color.rgb(8, 12, 22)
 
-        val prefs = getSharedPreferences("aris", MODE_PRIVATE)
+        val prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
         pitch = prefs.getFloat("pitch", 0.85f)
         rate = prefs.getFloat("rate", 0.88f)
         tts = TextToSpeech(this, this)
@@ -306,7 +306,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showVoiceSettings() {
         val engine = tts ?: return
         if (!ttsReady) return
-        val prefs = getSharedPreferences("aris", MODE_PRIVATE)
+        val prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 16, 32, 16)
