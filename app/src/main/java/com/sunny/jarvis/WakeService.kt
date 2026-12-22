@@ -77,14 +77,16 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
             override fun onResults(results: Bundle?) {
                 val raw = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 val q = raw.lowercase(Locale.ROOT)
-                val wake = Regex("aris|आरिस|एरिस", RegexOption.IGNORE_CASE)
+                val wake = Regex("(?<![a-z])aris(?![a-z])|आरिस|एरिस", RegexOption.IGNORE_CASE)
                 val match = wake.find(q)
                 if (match != null || awaitingCommand) {
                     val command = if (match != null) q.substring(match.range.last + 1).trim() else q
                     if (command.isBlank()) { awaitingCommand = true; schedule(400) }
                     else {
                         awaitingCommand = false
-                        val hi = raw.any { it.code in 0x0900..0x097f }
+                        val responseLocale = if (raw.any { it.code in 0x0900..0x097f }) "hi-IN"
+                            else (prefs.getString("language", "hi-IN") ?: "hi-IN")
+                        val hi = responseLocale == "hi-IN"
                         val answer = LearnedReplies.find(this@WakeService, command) ?: when {
                             command.contains("time") || command.contains("समय") || command.contains("बजे") -> SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
                             command.contains("name") || command.contains("नाम") -> if (hi) "मेरा नाम ARIS है।" else "My name is ARIS."
@@ -94,7 +96,7 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
                         prefs.edit().putString("last_heard", raw).putString("last_reply", answer).apply()
                         if (ready && tts != null) {
                             busy = true
-                            tts?.language = if (hi) Locale.forLanguageTag("hi-IN") else Locale.forLanguageTag("en-IN")
+                            tts?.language = Locale.forLanguageTag(responseLocale)
                             tts?.setPitch(prefs.getFloat("pitch", 0.85f))
                             tts?.setSpeechRate(prefs.getFloat("rate", 0.88f))
                             val result = tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "reply")
