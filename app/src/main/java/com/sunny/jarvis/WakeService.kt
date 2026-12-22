@@ -1,4 +1,4 @@
-package com.sunny.aris
+package com.sunny.jarvis
 
 import android.app.*
 import android.content.Intent
@@ -19,7 +19,7 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
     private var running = false
     private var awaitingCommand = false
     private var busy = false
-    private val prefs get() = getSharedPreferences("aris", MODE_PRIVATE)
+    private val prefs get() = getSharedPreferences("jarvis", MODE_PRIVATE)
     private val retry = Runnable { listen() }
 
     override fun onBind(intent: Intent?): IBinder? = null
