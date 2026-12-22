@@ -1,4 +1,4 @@
-package com.sunny.jarvis
+package com.sunny.aris
 
 import android.Manifest
 import android.app.Activity
@@ -41,7 +41,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         window.statusBarColor = Color.rgb(8, 12, 22)
         window.navigationBarColor = Color.rgb(8, 12, 22)
 
-        val prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
+        val prefs = getSharedPreferences("aris", MODE_PRIVATE)
         pitch = prefs.getFloat("pitch", 0.85f)
         rate = prefs.getFloat("rate", 0.88f)
         tts = TextToSpeech(this, this)
@@ -62,7 +62,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         val title = TextView(this).apply {
-            text = "J.A.R.V.I.S"
+            text = "A.R.I.S"
             textSize = 30f
             setTextColor(cyan)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
@@ -94,7 +94,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = Gravity.CENTER
             setTextColor(cyan)
             background = rounded(Color.rgb(15, 36, 52), 120f)
-            contentDescription = "JARVIS core"
+            contentDescription = "ARIS core"
         }
         layout.addView(core, LinearLayout.LayoutParams(120, 120).apply { bottomMargin = 20 })
         val langRow = LinearLayout(this).apply {
@@ -110,7 +110,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         heardText = cardText(panel).apply { text = "You said / आपने कहा:\n—" }
         layout.addView(heardText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
 
-        replyText = cardText(panel).apply { text = "JARVIS:\nनमस्ते! मैं तैयार हूँ। बोलने के लिए नीचे दबाएँ।" }
+        replyText = cardText(panel).apply { text = "ARIS:\nनमस्ते! मैं तैयार हूँ। बोलने के लिए नीचे दबाएँ।" }
         layout.addView(replyText, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 28 })
 
         listenButton = Button(this).apply {
@@ -221,7 +221,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 override fun onEndOfSpeech() { statusText.text = "PROCESSING..." }
                 override fun onError(error: Int) {
                     statusText.text = "TRY AGAIN"
-                    replyText.text = "JARVIS:\nआवाज़ समझ नहीं आई। कृपया दोबारा कोशिश करें।"
+                    replyText.text = "ARIS:\nआवाज़ समझ नहीं आई। कृपया दोबारा कोशिश करें।"
                 }
                 override fun onResults(results: Bundle?) {
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -237,7 +237,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, if (language == "hi-IN") "JARVIS सुन रहा है..." else "JARVIS is listening...")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, if (language == "hi-IN") "ARIS सुन रहा है..." else "ARIS is listening...")
             }
             recognizer.startListening(intent)
         }
@@ -277,7 +277,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             q.contains("hello") || q == "hi" || q.contains("नमस्ते") || q.contains("हेलो") ->
                 if (language == "hi-IN") "नमस्ते! बताइए, मैं आपकी क्या मदद करूँ?" else "Hello. How can I help you?"
             q.contains("your name") || q.contains("तुम्हारा नाम") ->
-                if (language == "hi-IN") "मेरा नाम JARVIS है।" else "My name is JARVIS."
+                if (language == "hi-IN") "मेरा नाम ARIS है।" else "My name is ARIS."
             q.contains("help") || q.contains("मदद") ->
                 if (language == "hi-IN") "अभी मैं greeting, time और basic commands समझ सकता हूँ।" else "I can currently handle greetings, time, and basic demo commands."
             else ->
@@ -306,7 +306,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showVoiceSettings() {
         val engine = tts ?: return
         if (!ttsReady) return
-        val prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
+        val prefs = getSharedPreferences("aris", MODE_PRIVATE)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 16, 32, 16)
@@ -331,16 +331,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         android.app.AlertDialog.Builder(this).setTitle("Voice settings").setView(content)
             .setPositiveButton("Preview") { _, _ ->
                 configureVoice(language)
-                engine.speak(if (language == "hi-IN") "नमस्ते, मैं जार्विस हूँ।" else "Hello, I am JARVIS.", TextToSpeech.QUEUE_FLUSH, null, "preview")
+                engine.speak(if (language == "hi-IN") "नमस्ते, मैं जार्विस हूँ।" else "Hello, I am ARIS.", TextToSpeech.QUEUE_FLUSH, null, "preview")
             }.setNegativeButton("Close", null).show()
     }
 
     private fun reply(message: String) {
-        replyText.text = "JARVIS:\n$message"
+        replyText.text = "ARIS:\n$message"
         statusText.text = "READY"
         if (ttsReady) {
             configureVoice(language)
-            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "aris_reply")
         }
     }
 
