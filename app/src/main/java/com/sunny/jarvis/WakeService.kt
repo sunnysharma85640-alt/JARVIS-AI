@@ -77,7 +77,7 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
             override fun onResults(results: Bundle?) {
                 val raw = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 val q = raw.lowercase(Locale.ROOT)
-                val wake = Regex("aris|जार्विस|जर्विस", RegexOption.IGNORE_CASE)
+                val wake = Regex("aris|आरिस|एरिस", RegexOption.IGNORE_CASE)
                 val match = wake.find(q)
                 if (match != null || awaitingCommand) {
                     val command = if (match != null) q.substring(match.range.last + 1).trim() else q
