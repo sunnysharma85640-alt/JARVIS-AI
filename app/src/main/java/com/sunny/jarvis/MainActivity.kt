@@ -131,14 +131,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val background = Button(this).apply {
             text = "START BACKGROUND LISTENING"
             setOnClickListener {
-                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                val micGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                val notificationsGranted = android.os.Build.VERSION.SDK_INT < 33 ||
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                if (!micGranted || !notificationsGranted) {
                     requestMicPermission()
+                    statusText.text = "PERMISSIONS NEEDED • ALLOW AND TAP START AGAIN"
                 } else {
                     try {
                         startForegroundService(Intent(this@MainActivity, WakeService::class.java))
-                        statusText.text = "WAKE MODE STARTED"
+                        statusText.text = "WAKE MODE STARTED • KEEP NOTIFICATION VISIBLE"
                     } catch (e: Exception) {
-                        statusText.text = "Could not start listening"
+                        statusText.text = "Could not start • open ARIS and try again"
                     }
                 }
             }
@@ -206,6 +210,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         if (missing.isNotEmpty()) {
             ActivityCompat.requestPermissions(this, missing.toTypedArray(), 41)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 41) {
+            val micGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            statusText.text = if (micGranted) "MICROPHONE READY • TAP START AGAIN" else "MICROPHONE PERMISSION REQUIRED"
         }
     }
 
