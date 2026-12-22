@@ -85,7 +85,7 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
                     else {
                         awaitingCommand = false
                         val hi = raw.any { it.code in 0x0900..0x097f }
-                        val answer = when {
+                        val answer = LearnedReplies.find(this@WakeService, command) ?: when {
                             command.contains("time") || command.contains("समय") || command.contains("बजे") -> SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
                             command.contains("name") || command.contains("नाम") -> if (hi) "मेरा नाम जार्विस है।" else "My name is JARVIS."
                             command.contains("hello") || command.contains("नमस्ते") -> if (hi) "नमस्ते।" else "Hello."
