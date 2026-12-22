@@ -3,6 +3,9 @@ package com.sunny.jarvis
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.app.SearchManager
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -44,6 +47,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
         pitch = prefs.getFloat("pitch", 0.85f)
         rate = prefs.getFloat("rate", 0.88f)
+        language = prefs.getString("language", "hi-IN") ?: "hi-IN"
         tts = TextToSpeech(this, this)
         buildScreen()
         requestMicPermission()
@@ -172,7 +176,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val scroll = android.widget.ScrollView(this).apply { addView(layout); isFillViewport = true }
         setContentView(scroll)
-        setLanguage("hi-IN")
+        setLanguage(language)
     }
 
     private fun cardText(color: Int) = TextView(this).apply {
@@ -290,6 +294,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val q = raw.lowercase(Locale.ROOT)
         if (raw.any { it.code in 0x0900..0x097F }) setLanguage("hi-IN")
         else if (raw.any { it in 'a'..'z' || it in 'A'..'Z' }) setLanguage("en-IN")
+        if (runPhoneCommand(raw)) return
         val answer = LearnedReplies.find(this, raw) ?: when {
             q.contains("time") || q.contains("समय") || q.contains("बजे") -> {
                 val time = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
@@ -305,6 +310,72 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (language == "hi-IN") "मैंने आपकी बात सुनी, लेकिन यह command अभी मेरे demo में उपलब्ध नहीं है।" else "I heard you, but that command is not available in this starter demo yet."
         }
         reply(answer)
+    }
+
+
+    private fun runPhoneCommand(raw: String): Boolean {
+        val q = raw.lowercase(Locale.ROOT).trim()
+        try {
+            when {
+                q.contains("search") || q.contains("google") || q.contains("सर्च") || q.contains("खोजो") || q.contains("खोज") -> {
+                    val query = raw.replace(Regex("(?i)\\b(search|search for|google)\\b"), "")
+                        .replace(Regex("सर्च|खोजो|खोज"), "").trim()
+                    if (query.isBlank()) {
+                        reply(if (language == "hi-IN") "क्या सर्च करना है?" else "What should I search for?")
+                    } else {
+                        startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query))
+                        reply(if (language == "hi-IN") "$query के लिए वेब सर्च खोल रही हूँ।" else "Opening web search for $query.")
+                    }
+                    return true
+                }
+                q.contains("wifi") || q.contains("वाईफाई") -> {
+                    startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+                    reply(if (language == "hi-IN") "वाई-फाई सेटिंग खोल रही हूँ।" else "Opening Wi-Fi settings.")
+                    return true
+                }
+                q.contains("bluetooth") || q.contains("ब्लूटूथ") -> {
+                    startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                    reply(if (language == "hi-IN") "ब्लूटूथ सेटिंग खोल रही हूँ।" else "Opening Bluetooth settings.")
+                    return true
+                }
+                q.contains("settings") || q.contains("सेटिंग") -> {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                    reply(if (language == "hi-IN") "फोन सेटिंग खोल रही हूँ।" else "Opening phone settings.")
+                    return true
+                }
+                q.contains("call") || q.contains("phone") || q.contains("कॉल") || q.contains("फोन लगाओ") -> {
+                    val number = raw.filter { it.isDigit() || it == '+' }
+                    if (number.count { it.isDigit() } < 5) {
+                        reply(if (language == "hi-IN") "किस नंबर पर कॉल करना है? अभी मैं डायलर खोल सकती हूँ।" else "Please say a phone number. I can open the dialer for you.")
+                    } else {
+                        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
+                        reply(if (language == "hi-IN") "डायलर खोल रही हूँ। कॉल करने से पहले नंबर जाँच लें।" else "Opening the dialer. Review the number before calling.")
+                    }
+                    return true
+                }
+                q.contains("open youtube") || q.contains("youtube kholo") || q.contains("यूट्यूब खोलो") ->
+                    return launchApp("com.google.android.youtube", "YouTube")
+                q.contains("open whatsapp") || q.contains("whatsapp kholo") || q.contains("व्हाट्सऐप खोलो") ->
+                    return launchApp("com.whatsapp", "WhatsApp")
+                q.contains("open chrome") || q.contains("chrome kholo") || q.contains("क्रोम खोलो") ->
+                    return launchApp("com.android.chrome", "Chrome")
+            }
+        } catch (_: Exception) {
+            reply(if (language == "hi-IN") "यह ऐप या सेटिंग इस फोन पर उपलब्ध नहीं है।" else "That app or setting is unavailable on this phone.")
+            return true
+        }
+        return false
+    }
+
+    private fun launchApp(packageName: String, label: String): Boolean {
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        if (launch == null) {
+            reply(if (language == "hi-IN") "$label इस फोन में नहीं मिला।" else "$label is not installed.")
+        } else {
+            startActivity(launch)
+            reply(if (language == "hi-IN") "$label खोल रही हूँ।" else "Opening $label.")
+        }
+        return true
     }
 
     private fun configureVoice(localeTag: String) {
