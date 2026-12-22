@@ -88,6 +88,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         layout.addView(statusText, matchWrap())
 
+        val core = TextView(this).apply {
+            text = "◉"
+            textSize = 56f
+            gravity = Gravity.CENTER
+            setTextColor(cyan)
+            background = rounded(Color.rgb(15, 36, 52), 120f)
+            contentDescription = "JARVIS core"
+        }
+        layout.addView(core, LinearLayout.LayoutParams(120, 120).apply { bottomMargin = 20 })
         val langRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -157,7 +166,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         layout.addView(note, matchWrap())
 
-        setContentView(layout)
+        val scroll = android.widget.ScrollView(this).apply { addView(layout); isFillViewport = true }
+        setContentView(scroll)
         setLanguage("hi-IN")
     }
 
