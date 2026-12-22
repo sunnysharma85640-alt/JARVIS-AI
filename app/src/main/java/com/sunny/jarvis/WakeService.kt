@@ -87,11 +87,23 @@ class WakeService : Service(), TextToSpeech.OnInitListener {
                         val responseLocale = if (raw.any { it.code in 0x0900..0x097f }) "hi-IN"
                             else (prefs.getString("language", "hi-IN") ?: "hi-IN")
                         val hi = responseLocale == "hi-IN"
+                        if (command.contains("stop listening") || command.contains("stop wake") ||
+                            command.contains("सुनना बंद") || command.contains("बंद हो जाओ")) {
+                            stopSelf()
+                            return
+                        }
                         val answer = LearnedReplies.find(this@WakeService, command) ?: when {
-                            command.contains("time") || command.contains("समय") || command.contains("बजे") -> SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
+                            command.contains("time") || command.contains("समय") || command.contains("बजे") ->
+                                if (hi) "अभी समय ${SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())} है।"
+                                else "The time is ${SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())}."
+                            command.contains("date") || command.contains("तारीख") ->
+                                SimpleDateFormat("EEEE, dd MMMM yyyy", if (hi) Locale("hi", "IN") else Locale.US).format(Date())
                             command.contains("name") || command.contains("नाम") -> if (hi) "मेरा नाम ARIS है।" else "My name is ARIS."
-                            command.contains("hello") || command.contains("नमस्ते") -> if (hi) "नमस्ते।" else "Hello."
-                            else -> if (hi) "यह कमांड अभी उपलब्ध नहीं है।" else "That command is not available yet."
+                            command.contains("hello") || command.contains("नमस्ते") || command.contains("हेलो") -> if (hi) "नमस्ते। बताइए, क्या करना है?" else "Hello. What can I do for you?"
+                            command.contains("help") || command.contains("मदद") ->
+                                if (hi) "मैं समय, तारीख, अभिवादन और आपके सिखाए हुए जवाब समझ सकती हूँ। फोन कमांड के लिए ARIS ऐप खोलें।"
+                                else "I can tell time and date, greet you, and use replies you teach me. Open the ARIS app for phone actions."
+                            else -> if (hi) "यह कमांड अभी उपलब्ध नहीं है। इसे ऐप में सिखा सकते हैं।" else "That command is not available yet. You can teach it in the app."
                         }
                         prefs.edit().putString("last_heard", raw).putString("last_reply", answer).apply()
                         if (ready && tts != null) {
