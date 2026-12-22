@@ -188,6 +188,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun setLanguage(locale: String) {
         language = locale
+        getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("language", locale).apply()
         hindiButton.alpha = if (locale == "hi-IN") 1f else 0.55f
         englishButton.alpha = if (locale == "en-IN") 1f else 0.55f
         statusText.text = if (locale == "hi-IN") "SYSTEM READY • HINDI" else "SYSTEM READY • ENGLISH"
@@ -195,8 +196,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun requestMicPermission() {
+        val missing = mutableListOf<String>()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 41)
+            missing.add(Manifest.permission.RECORD_AUDIO)
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, missing.toTypedArray(), 41)
         }
     }
 
@@ -331,7 +340,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         android.app.AlertDialog.Builder(this).setTitle("Voice settings").setView(content)
             .setPositiveButton("Preview") { _, _ ->
                 configureVoice(language)
-                engine.speak(if (language == "hi-IN") "नमस्ते, मैं जार्विस हूँ।" else "Hello, I am ARIS.", TextToSpeech.QUEUE_FLUSH, null, "preview")
+                engine.speak(if (language == "hi-IN") "नमस्ते, मैं ARIS हूँ।" else "Hello, I am ARIS.", TextToSpeech.QUEUE_FLUSH, null, "preview")
             }.setNegativeButton("Close", null).show()
     }
 
